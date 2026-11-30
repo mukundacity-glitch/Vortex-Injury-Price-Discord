@@ -1,18 +1,33 @@
 # Cursor plugins for this repository
 
-Marketplace: https://github.com/cursor/plugins
+Official marketplace: https://github.com/cursor/plugins
 
-Install these plugins once in Cursor at **User** scope so they apply across all repositories:
-- **Cursor Team Kit** (`cursor-team-kit`): CI diagnosis/repair, CI monitoring, smoke tests, compiler/type checks, and verification.
-- **Thermos** (`thermos`): security/correctness and maintainability review.
-- **Agent Compatibility** (`agent-compatibility`): repository startup, validation, and documentation reliability.
+## Recommended installation
 
-Install **CLI for Agents** (`cli-for-agent`) only when working on command-line tools. Avoid unrelated marketplace integrations unless the repo needs them and required accounts/credentials are configured.
+Install these in Cursor at **User** scope so the same tools are available across your repositories:
 
-In Cursor, open **Customize → Plugins / Marketplace**, search the exact plugin IDs, choose **Install**, and select **User** scope. Cursor Agent also supports `/add-plugin <plugin-id>`.
+1. **Cursor Team Kit** (`cursor-team-kit`) — core workflow plugin for CI diagnosis/fixes, iterative CI monitoring, smoke tests, compiler/type checks, and evidence-based verification.
+2. **Agent Compatibility** (`agent-compatibility`) — repository startup, validation, and documentation reliability checks.
 
-The always-on rule at `.cursor/rules/workflow-quality.mdc` and `AGENTS.md` describe how these tools should be used on code/workflow changes: inspect actual failing logs, fix root causes one at a time, run repo-defined checks, review the diff, and verify actual GitHub checks.
+Install **CLI for Agents** (`cli-for-agent`) only when actively building or refactoring command-line tools.
 
-**Important:** These are coding-agent tools, not GitHub Actions jobs. They do not execute in the GitHub workflow runtime. GitHub Actions is the source of truth for CI status. No tool can guarantee zero future failures; report a fix as verified only when the actual checks pass.
+## Thermos compatibility note
 
-Docs: https://cursor.com/docs/plugins
+**Do not install Thermos (`thermos`) alongside Cursor Team Kit until its duplicate skill entries are resolved.** The current Team Kit repository still contains `thermo-nuclear-code-quality-review` skill/agent files, and the Thermos README explicitly says to remove the legacy Team Kit copies to avoid duplicate names. Use Team Kit plus the already-requested Claude-BugHunter review for now. Thermos can be added after the duplicate entries are removed or the official Team Kit plugin is updated.
+
+## Install in Cursor
+
+Open **Customize → Plugins / Marketplace**, search for the exact plugin IDs above, choose **Install**, and select **User** scope. The Team Kit plugin also documents the Cursor Agent command `/add-plugin cursor-team-kit`.
+
+## How the repository uses them
+
+The always-on rule in `.cursor/rules/workflow-quality.mdc` and `AGENTS.md` define the CI-quality loop: inspect actual failing logs, fix root causes one at a time, run repo-defined checks, review the final diff, and verify actual GitHub checks after push.
+
+**Important:** Cursor plugins are coding-agent tools, not GitHub Actions jobs. Installing them does not run them inside the cloud workflow. GitHub Actions remains the source of truth for CI status. No tool can guarantee zero future failures; report a fix as verified only when the actual checks pass.
+
+## Official documentation
+
+- Cursor plugin installation: https://cursor.com/docs/plugins
+- Marketplace repository: https://github.com/cursor/plugins
+- Team Kit: https://github.com/cursor/plugins/tree/main/cursor-team-kit
+- Thermos compatibility note: https://github.com/cursor/plugins/tree/main/thermos
