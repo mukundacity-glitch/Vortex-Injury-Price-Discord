@@ -1820,6 +1820,30 @@ def run_test():
     )
 
 
+def publish_branded_injury_batches(records, data, fixtures, gameweek, receipt_key,
+                                   render_batches, receipt_send):
+    """Keep each Discord message within the ten readable slides limit."""
+    batches = [records[i:i+30] for i in range(0, len(records), 30)]
+    for index, batch in enumerate(batches, 1):
+        identity = receipt_key if len(batches) == 1 else f"{receipt_key}:part:{index}/{len(batches)}"
+        journal = Path("data/branded_discord_deliveries.json")
+        if journal.is_file():
+            prior = json.loads(journal.read_text())
+            if prior.get(identity, {}).get("message_id"):
+                continue
+        artwork = render_batches("PLAYER STATUS • MANAGER WATCH", batch, data, fixtures)
+        prefix = f" (part {index}/{len(batches)})" if len(batches) > 1 else ""
+        description = (
+            f"GW{gameweek}: {len(batch)} confirmed FPL status changes{prefix}.\n"
+            "MONITOR availability and minutes before acting.\n"
+            "Review fixtures and the next deadline before transfers.\n"
+            "HOLD transfers until the latest squad news is checked.\n"
+            "#FPL #FPLVortex #TeamNews #Availability")
+        message_id, published = receipt_send(
+            artwork, description, identity, DISCORD_WEBHOOK_URL, journal)
+        print(f"Verified branded status delivery: {published}; receipt ID={message_id}")
+
+
 def run_monitor():
     data = fetch_json(
         FPL_API_URL
@@ -2008,18 +2032,10 @@ def run_monitor():
             canonical = json.dumps(sorted(identity_fields, key=str), sort_keys=True)
             version = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:24]
             receipt_key = f"injury:{gameweek}:{version}"
-            artwork = render_batches(
-                "PLAYER STATUS • MANAGER WATCH", all_changed, data, fixtures)
-            description = (
-                f"GW{gameweek}: {len(all_changed)} confirmed FPL status changes.\n"
-                "MONITOR availability and minutes before acting.\n"
-                "Review fixtures and the next deadline before transfers.\n"
-                "HOLD transfers until the latest squad news is checked.\n"
-                "#FPL #FPLVortex #TeamNews #Availability")
-            message_id, published = receipt_send(
-                artwork, description, receipt_key, DISCORD_WEBHOOK_URL,
-                Path("data/branded_discord_deliveries.json"))
-            print(f"Verified branded status delivery: {published}; receipt ID={message_id}")
+            publish_branded_injury_batches(
+                all_changed, data, fixtures, gameweek, receipt_key,
+                render_batches, receipt_send)
+
         else:
             card = create_news_page(
                 grouped_changes,
