@@ -40,3 +40,14 @@ def test_share_url_round_trip():
     parsed = urlparse(live.share_url(text))
     assert parsed.netloc == 'x.com'
     assert parse_qs(parsed.query)['text'] == [text]
+
+
+def test_fixture_points_double_gameweek():
+    live_data = {"elements": [{"id": 9, "explain": [
+        {"fixture": 1, "stats": [{"identifier": "minutes", "points": 2, "value": 90},
+                                 {"identifier": "goals_scored", "points": 5, "value": 1}]},
+        {"fixture": 2, "stats": [{"identifier": "minutes", "points": 1, "value": 20}]}
+    ]}]}
+    players = {9: {"web_name": "Player"}}
+    assert live.fixture_points(live_data, 1, players) == ["Player: 7 pts"]
+    assert live.fixture_points(live_data, 2, players) == ["Player: 1 pts"]
