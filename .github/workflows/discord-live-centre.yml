@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   monitor:
-    if: ${{ vars.FPL_DISCORD_LIVE_ENABLED == 'true' }}
+    if: ${{ vars.FPL_DISCORD_LIVE_ENABLED != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
