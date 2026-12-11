@@ -101,6 +101,21 @@ def match_snapshot(f, teams, players):
     return {"score": score, "phase": phase, "sections": sections}
 
 
+def fixture_points(live, fixture_id, players):
+    """Use official per-fixture points, not gameweek totals (double-GW safe)."""
+    rows = []
+    for entry in live["elements"]:
+        for detail in entry.get("explain", []):
+            if detail["fixture"] != fixture_id:
+                continue
+            stats = detail["stats"]
+            if not any(s["identifier"] == "minutes" and s["value"] > 0 for s in stats):
+                continue
+            points = sum(s["points"] for s in stats)
+            rows.append((points, player_label(players[entry["id"]])))
+    return [f"{name}: {points} pts" for points, name in sorted(rows, key=lambda r: (-r[0], r[1]))]
+
+
 def availability(bootstrap):
     teams = {t["id"]: t["short_name"] for t in bootstrap["teams"]}
     result = {}
@@ -231,6 +246,9 @@ def run(now=None):
     with http() as s:
         bootstrap = get(s, "bootstrap-static/")
         fixtures = get(s, "fixtures/")
+        active_gws = {f["event"] for f in fixtures if f.get("event") and f.get("started")
+                      and f.get("kickoff_time") and now - utc(f["kickoff_time"]) <= timedelta(hours=30)}
+        live_points = {gw: get(s, f"event/{gw}/live/") for gw in sorted(active_gws)}
     teams = {t["id"]: t["short_name"] for t in bootstrap["teams"]}
     players = {p["id"]: p for p in bootstrap["elements"]}
     events = bootstrap["events"]
@@ -246,6 +264,8 @@ def run(now=None):
         if f.get("finished") and now - utc(kickoff) > timedelta(hours=30):
             continue
         snapshot = match_snapshot(f, teams, players)
+        if f["event"] in live_points:
+            snapshot["sections"]["FPL points by fixture"] = fixture_points(live_points[f["event"]], f["id"], players)
         old = previous_matches.get(key)
         if old == snapshot:
             continue
