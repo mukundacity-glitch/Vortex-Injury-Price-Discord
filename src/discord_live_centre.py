@@ -7,6 +7,7 @@ import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import unicodedata
+from urllib.parse import urlencode
 
 import requests
 from PIL import ImageDraw
@@ -53,6 +54,10 @@ def caption(gw, heading, summary):
     if len(text) > room:
         text = text[:room-3].rsplit(" ", 1)[0] + "..."
     return text + "\n\n" + TAGS
+
+
+def share_url(text):
+    return 'https://x.com/intent/tweet?' + urlencode({'text': text})
 
 
 def http():
@@ -209,18 +214,20 @@ def render(gw, heading, sections, stamp, handles):
 
 def send(gw, heading, sections, summary, identity, now, webhook):
     pages = render(gw, heading, sections, now.strftime("%d %b %Y %H:%M UTC"), verified_handles())
-    # Discord permits at most ten attachments in one message; separate batches
+    # X allows four photos per post; use the same maximum for separate batches
     # retain their own receipt, with a caption always ready for copying to X.
-    for index in range(0, len(pages), 10):
-        receipt_send(pages[index:index+10], caption(gw, heading, summary),
-                     f"{identity}:{index//10}", webhook, RECEIPTS)
+    for index in range(0, len(pages), 4):
+        text = caption(gw, heading, summary)
+        receipt_send(pages[index:index+4], text,
+                     f"{identity}:{index//4}", webhook, RECEIPTS,
+                     share_url=share_url(text))
 
 
 def run(now=None):
     now = now or datetime.now(timezone.utc)
-    webhook = os.environ.get("DISCORD_LIVE_WEBHOOK_URL", "")
+    webhook = os.environ.get("DISCORD_LIVE_WEBHOOK_URL") or os.environ.get("DISCORD_WEBHOOK_URL", "")
     if not webhook:
-        raise RuntimeError("Dedicated DISCORD_LIVE_WEBHOOK_URL is required")
+        raise RuntimeError("Discord webhook is required")
     with http() as s:
         bootstrap = get(s, "bootstrap-static/")
         fixtures = get(s, "fixtures/")
