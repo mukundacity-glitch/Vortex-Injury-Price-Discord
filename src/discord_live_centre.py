@@ -7,7 +7,6 @@ import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import unicodedata
-from urllib.parse import urlencode
 
 import requests
 from PIL import ImageDraw
@@ -54,10 +53,6 @@ def caption(gw, heading, summary):
     if len(text) > room:
         text = text[:room-3].rsplit(" ", 1)[0] + "..."
     return text + "\n\n" + TAGS
-
-
-def share_url(text):
-    return 'https://x.com/intent/tweet?' + urlencode({'text': text})
 
 
 def http():
@@ -234,8 +229,7 @@ def send(gw, heading, sections, summary, identity, now, webhook):
     for index in range(0, len(pages), 4):
         text = caption(gw, heading, summary)
         receipt_send(pages[index:index+4], text,
-                     f"{identity}:{index//4}", webhook, RECEIPTS,
-                     share_url=share_url(text))
+                     f"{identity}:{index//4}", webhook, RECEIPTS)
 
 
 def run(now=None):

@@ -34,14 +34,6 @@ def test_4k_render():
     assert pages[0].size == (3840, 2160)
 
 
-def test_share_url_round_trip():
-    from urllib.parse import urlparse, parse_qs
-    text = live.caption(15, 'Match update', 'ARS 2-1 CHE & bonus')
-    parsed = urlparse(live.share_url(text))
-    assert parsed.netloc == 'x.com'
-    assert parse_qs(parsed.query)['text'] == [text]
-
-
 def test_fixture_points_double_gameweek():
     live_data = {"elements": [{"id": 9, "explain": [
         {"fixture": 1, "stats": [{"identifier": "minutes", "points": 2, "value": 90},
@@ -51,3 +43,20 @@ def test_fixture_points_double_gameweek():
     players = {9: {"web_name": "Player"}}
     assert live.fixture_points(live_data, 1, players) == ["Player: 7 pts"]
     assert live.fixture_points(live_data, 2, players) == ["Player: 1 pts"]
+
+
+def test_manual_share_uses_png_attachments_and_plain_caption(monkeypatch):
+    from datetime import datetime, timezone
+    from PIL import Image
+    sent = []
+    image = Image.new("RGB", (3840, 2160))
+    monkeypatch.setattr(live, "render", lambda *args: [image])
+    monkeypatch.setattr(live, "verified_handles", lambda: ("@telegram", "@discord"))
+    monkeypatch.setattr(live, "receipt_send", lambda *args, **kwargs: sent.append((args, kwargs)))
+    live.send(15, "Match update", {"Result": ["ARS 2-1 CHE"]}, "ARS 2-1 CHE", "abc",
+              datetime(2026, 12, 11, tzinfo=timezone.utc), "https://discord.com/api/webhooks/test")
+    args, kwargs = sent[0]
+    assert args[0] == [image]
+    assert len(args[1]) <= 280 and args[1].count("#") == 3
+    assert "https://" not in args[1]
+    assert not kwargs
