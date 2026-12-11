@@ -1,0 +1,34 @@
+from datetime import datetime, timezone
+from src import discord_live_centre as live
+
+
+def test_x_caption():
+    value = live.caption(15, "Match update", "ø " * 500)
+    assert len(value) <= 280
+    assert value.endswith("#FPL #FPLVortex #PremierLeague")
+    assert value.count("#") == 3
+    assert value.isascii()
+
+
+def test_match_snapshot():
+    fixture = dict(started=True, finished=False, finished_provisional=True,
+                   team_h=1, team_a=2, team_h_score=2, team_a_score=1,
+                   stats=[dict(identifier="assists", h=[dict(element=9, value=1)], a=[])])
+    result = live.match_snapshot(fixture, {1:"ARS",2:"CHE"}, {9:{"web_name":"Player"}})
+    assert result["phase"] == "PROVISIONAL FT"
+    assert result["score"] == "ARS 2-1 CHE"
+    assert result["sections"]["FPL assists"] == ["Player: 1"]
+
+
+def test_return_and_no_duplicate():
+    prior = {"1":{"name":"ARS | Player","status":"i","news":"Injury"}}
+    now = {"1":{"name":"ARS | Player","status":"a","news":""}}
+    assert "Returns to availability" in live.availability_sections(now, prior, False)
+    assert live.availability_sections(now, now, False) == {}
+
+
+def test_4k_render():
+    pages = live.render(15, "Team news", {"Injuries": ["ARS | Player"]},
+                        "11 Dec 2026 15:00 UTC", ("@telegram", "@discord"))
+    assert len(pages) == 1
+    assert pages[0].size == (3840, 2160)
