@@ -32,3 +32,11 @@ def test_4k_render():
                         "11 Dec 2026 15:00 UTC", ("@telegram", "@discord"))
     assert len(pages) == 1
     assert pages[0].size == (3840, 2160)
+
+
+def test_share_url_round_trip():
+    from urllib.parse import urlparse, parse_qs
+    text = live.caption(15, 'Match update', 'ARS 2-1 CHE & bonus')
+    parsed = urlparse(live.share_url(text))
+    assert parsed.netloc == 'x.com'
+    assert parse_qs(parsed.query)['text'] == [text]
