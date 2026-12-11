@@ -180,7 +180,7 @@ def render(gw, heading, sections, stamp, handles):
         for index, row in enumerate(rows):
             lines = wrap(draw, row, font, 3400)
             while lines:
-                if y + 110 + 95 > 1950:
+                if y + 110 + 135 > 1950:
                     draw = new_page()
                     index = 0
                 if index == 0:
@@ -242,7 +242,7 @@ def run(now=None):
         old = previous_matches.get(key)
         if old == snapshot:
             continue
-        if old is None and f.get("finished"):
+        if old is None and f.get("finished") and not state.get("initialized"):
             # Never flood a newly enabled channel with historical final scores.
             previous_matches[key] = snapshot
             write_state(STATE, state)
@@ -292,6 +292,7 @@ def run(now=None):
                 send(gw, "FPL team news", sections, summary, identity, now, webhook)
             reported[str(gw)] = True
         state["availability"] = current
+    state["initialized"] = True
     write_state(STATE, state)
 
 
