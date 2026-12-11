@@ -266,7 +266,7 @@ def render_batches(title, records, official_data, fixtures,
 
 
 def receipt_send(images, caption, identity, webhook_url, journal_path, *,
-                 session=None):
+                 session=None, share_url=None):
     """Send all pages as one Discord message, receipt-check and dedup."""
     try:
         from .publishing_window import assert_allowed
@@ -294,9 +294,14 @@ def receipt_send(images, caption, identity, webhook_url, journal_path, *,
             buffers.append(out)
             files.append((f"files[{idx}]", (f"fpl_vortex_{idx+1}.png", out, "image/png")))
         client = session or requests.Session()
-        payload = {"payload_json": json.dumps({
-            "username": "FPL VORTEX", "content": caption,
-            "allowed_mentions": {"parse": []}})}
+        message = {"username": "FPL VORTEX", "content": caption,
+                   "allowed_mentions": {"parse": []}}
+        if share_url:
+            if not share_url.startswith("https://x.com/intent/tweet?text="):
+                raise ValueError("Unexpected X composer URL")
+            message["embeds"] = [{"title": "Share to X — caption", "url": share_url,
+                                  "description": "Opens the X composer; does not attach the PNG."}]
+        payload = {"payload_json": json.dumps(message)}
         # HTTP 429 is a confirmed rate-limit rejection, so bounded retry
         # is safe. Never blindly retry unknown network/5xx acceptance.
         from time import sleep
