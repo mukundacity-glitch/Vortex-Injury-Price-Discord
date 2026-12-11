@@ -1,0 +1,39 @@
+name: Discord Gameweek Live Centre
+on:
+  schedule:
+    - cron: '3-58/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: discord-gameweek-live-centre
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: ${{ vars.FPL_DISCORD_LIVE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests Pillow pytest
+      - run: python -m pytest -q tests/test_discord_live_centre.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/live_centre
+          key: discord-live-centre-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: discord-live-centre-v1-
+      - name: Poll verified FPL data and publish new snapshots
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_LIVE_WEBHOOK_URL: ${{ secrets.DISCORD_LIVE_WEBHOOK_URL }}
+          FPL_TELEGRAM_HANDLE: ${{ vars.FPL_TELEGRAM_HANDLE || '@FPLVortexDailyBot' }}
+          FPL_DISCORD_HANDLE: ${{ vars.FPL_DISCORD_HANDLE || '@fplvortex' }}
+        run: python -m src.discord_live_centre
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data/live_centre
+          key: discord-live-centre-v1-${{ github.run_id }}-${{ github.run_attempt }}
